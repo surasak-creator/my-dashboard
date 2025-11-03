@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard ค่าไฟฟ้า (Gen Z Edition)</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=K2D:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+    <style>
+        body {
+            font-family: 'K2D', sans-serif; /* ใช้ Font K2D */
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%); /* พื้นหลังไล่สี */
+            color: #2c3e50; /* สีข้อความหลัก */
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px; /* มุมโค้งมนมากขึ้น */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); /* เงาเข้มขึ้น */
+            padding: 40px;
+            box-sizing: border-box;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #4a69bd; /* สีหัวข้อใหม่ */
+            margin-bottom: 15px;
+            font-weight: 700; /* K2D Bold */
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            border-bottom: 3px solid #e0e6ed;
+            padding-bottom: 15px;
+            margin-top: 50px;
+            color: #2c3e50;
+        }
+
+        /* ส่วนแสดงผลตัวเลขสำคัญ (KPIs) */
+        .kpi-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 25px; /* ระยะห่างระหว่างกล่อง */
+            margin: 40px 0;
+        }
+        
+        .kpi-box {
+            flex-basis: 300px; /* ปรับขนาดกล่อง */
+            background: linear-gradient(145deg, #ffffff, #e6e6e6); /* ไล่สีในกล่อง */
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.08), -5px -5px 15px rgba(255, 255, 255, 0.7); /* Neumorphism-like shadow */
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-box::before { /* เพิ่มองค์ประกอบตกแต่ง */
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            width: 80px;
+            height: 80px;
+            background: rgba(135, 206, 250, 0.2);
+            border-radius: 50%;
+            z-index: 1;
+        }
+        
+        .kpi-box.year-2568::before {
+            background: rgba(255, 160, 122, 0.2);
+        }
+
+        .kpi-box.summary-change::before {
+            background: rgba(255, 99, 132, 0.2);
+        }
+
+
+        .kpi-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 8px 8px 25px rgba(0, 0, 0, 0.12), -8px -8px 25px rgba(255, 255, 255, 0.9);
+        }
+        
+        .kpi-box .icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            color: #4a69bd; /* สีไอคอน */
+            position: relative;
+            z-index: 2;
+        }
+
+        .kpi-box.year-2568 .icon {
+            color: #ff8c00; /* สีส้ม */
+        }
+        
+        .kpi-box.summary-change .icon {
+            color: #dc3545; /* สีแดง */
+        }
+
+        .kpi-box h3 {
+            margin-top: 0;
+            font-size: 1.3rem;
+            color: #555;
+            font-weight: 600; /* K2D Semi-Bold */
+            position: relative;
+            z-index: 2;
+        }
+        
+        .kpi-box .value {
+            font-size: 2.8rem;
+            font-weight: 700; /* K2D Bold */
+            color: #1a73e8; /* สีน้ำเงินเข้ม */
+            margin-top: 10px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .kpi-box.year-2568 .value {
+            color: #ff6f00; /* สีส้มเข้ม */
+        }
+        
+        .kpi-box .change {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e74c3c; /* สีแดง */
+            margin-top: 5px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* ส่วนของกราฟ */
+        .chart-container {
+            position: relative;
+            height: 500px; /* เพิ่มความสูง */
+            width: 100%;
+            margin-top: 30px;
+            background: #ffffff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.05), inset -2px -2px 5px rgba(255, 255, 255, 0.7); /* เงาด้านใน */
+        }
+        
+        /* ส่วนของตารางข้อมูล */
+        .table-container {
+            margin-top: 50px;
+            overflow-x: auto;
+            background: #ffffff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: separate; /* เพื่อให้มี border-radius ที่เซลล์ได้ */
+            border-spacing: 0;
+            text-align: center;
+        }
+        
+        th, td {
+            padding: 15px 10px;
+            border-bottom: 1px solid #e0e6ed;
+            border-right: 1px solid #e0e6ed; /* เส้นขวา */
+        }
+        
+        th:first-child, td:first-child {
+            border-left: 1px solid #e0e6ed;
+        }
+
+        thead th {
+            background-color: #4a69bd; /* สีหัวตารางใหม่ */
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+        }
+
+        thead tr:first-child th:first-child {
+            border-top-left-radius: 10px;
+        }
+        thead tr:first-child th:last-child {
+            border-top-right-radius: 10px;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #f8faff; /* สีแถวสลับ */
+        }
+        
+        tbody tr:hover {
+            background-color: #eef2f8;
+        }
+        
+        /* ตกแต่งตัวเลขส่วนต่าง */
+        .diff-increase {
+            color: #e74c3c; /* แดง */
+            font-weight: 600;
+        }
+        
+        .diff-decrease {
+            color: #27ae60; /* เขียว */
+            font-weight: 600;
+        }
+
+        tfoot {
+            font-weight: 700;
+            background-color: #e0e6ed;
+            color: #2c3e50;
+        }
+
+        tfoot tr:last-child td:first-child {
+            border-bottom-left-radius: 10px;
+        }
+        tfoot tr:last-child td:last-child {
+            border-bottom-right-radius: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 20px;
+                border-radius: 10px;
+            }
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.4rem; }
+            .kpi-box {
+                flex-basis: 100%;
+            }
+            .chart-container {
+                height: 350px;
+            }
+            th, td {
+                padding: 10px 8px;
+                font-size: 0.9rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <h1>⚡️ Dashboard ค่าไฟฟ้า (Energy Insights) ⚡️</h1>
+                <h2>⚡️โรงเรียนมัธยมวัดดุสิตาราม ⚡️</h2>
+        <div class="kpi-container" id="kpi-wrapper">
+            </div>
+
+        <div class="chart-container">
+            <canvas id="electricChart"></canvas>
+        </div>
+
+        <h2>ตารางสรุปค่าใช้จ่ายรายเดือน (บาท)</h2>
+        <div class="table-container">
+            <table id="data-table">
+                <thead>
+                    <tr>
+                        <th>เดือน</th>
+                        <th>ค่าไฟ 2567</th>
+                        <th>ค่าไฟ 2568</th>
+                        <th>ผลต่าง (บาท)</th>
+                        <th>ผลต่าง (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    </tbody>
+                <tfoot id="table-foot">
+                    </tfoot>
+            </table>
+        </div>
+        
+    </div>
+
+    <script>
+        // Register Chart.js Datalabels Plugin globally
+        Chart.register(ChartDataLabels);
+
+        // ---------------------------------
+        // START: ส่วนข้อมูลสมมติ (Dummy Data)
+        // ---------------------------------
+        const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        
+        // ข้อมูลค่าไฟปี 2567 (บาท)
+        const data2567 = [285299.83,259883.38,197366.91,117143.79,314910.87,341060.22	,292877.47,329571.05,249564.78,169093.19,294408.09,220057.91];
+        
+        // ข้อมูลค่าไฟปี 2568 (บาท) - สมมติให้สูงขึ้นและมีแนวโน้มคล้ายเดิมเล็กน้อย
+        // เพิ่มความผันผวนเล็กน้อยเพื่อให้ดูสมจริง
+        const data2568 = [179482.14,236356.86,169695.56,108075.05,229691.65,274119.29,238361.53,248929.82,274397.33
+, 0, 0, 0];
+        // ---------------------------------
+        // END: ส่วนข้อมูลสมมติ
+        // ---------------------------------
+
+        // คำนวณค่าสรุป (KPIs) และสร้างตาราง
+        const tableBody = document.getElementById('table-body');
+        const tableFoot = document.getElementById('table-foot');
+        const kpiWrapper = document.getElementById('kpi-wrapper');
+
+        let total2567 = 0;
+        let total2568 = 0;
+
+        // ฟังก์ชันช่วยจัดรูปแบบตัวเลข
+        const formatCurrency = (num) => num.toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); // ปัดเศษทศนิยม
+        const formatPercent = (num) => num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        months.forEach((month, index) => {
+            const val67 = data2567[index];
+            const val68 = data2568[index];
+            const diff = val68 - val67;
+            const diffPercent = (val67 === 0) ? 0 : (diff / val67) * 100; // ป้องกันหารด้วยศูนย์
+
+            total2567 += val67;
+            total2568 += val68;
+
+            let diffClass = '';
+            let diffSign = '';
+            if (diff > 0) {
+                diffClass = 'diff-increase';
+                diffSign = '+';
+            } else if (diff < 0) {
+                diffClass = 'diff-decrease';
+            }
+
+            // สร้างแถวในตาราง
+            const row = `
+                <tr>
+                    <td>${month}</td>
+                    <td>${formatCurrency(val67)}</td>
+                    <td>${formatCurrency(val68)}</td>
+                    <td class="${diffClass}">${diffSign}${formatCurrency(diff)}</td>
+                    <td class="${diffClass}">${diffSign}${formatPercent(diffPercent)}%</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+
+        // คำนวณสรุปยอดรวม
+        const totalDiff = total2568 - total2567;
+        const totalDiffPercent = (total2567 === 0) ? 0 : (totalDiff / total2567) * 100;
+        let totalDiffClass = (totalDiff > 0) ? 'diff-increase' : 'diff-decrease';
+        let totalDiffSign = (totalDiff > 0) ? '+' : '';
+
+        // สร้างสรุปท้ายตาราง
+        tableFoot.innerHTML = `
+            <tr>
+                <td>รวมทั้งหมด</td>
+                <td>${formatCurrency(total2567)}</td>
+                <td>${formatCurrency(total2568)}</td>
+                <td class="${totalDiffClass}">${totalDiffSign}${formatCurrency(totalDiff)}</td>
+                <td class="${totalDiffClass}">${totalDiffSign}${formatPercent(totalDiffPercent)}%</td>
+            </tr>
+        `;
+
+        // สร้างกล่อง KPI
+        kpiWrapper.innerHTML = `
+            <div class="kpi-box year-2567">
+                <div class="icon"><i class="fas fa-money-bill-wave"></i></div>
+                <h3>ยอดรวมปี 2567</h3>
+                <div class="value">${formatCurrency(total2567)}</div>
+                <span>บาท</span>
+            </div>
+            <div class="kpi-box year-2568">
+                <div class="icon"><i class="fas fa-bolt"></i></div>
+                <h3>ยอดรวมปี 2568</h3>
+                <div class="value">${formatCurrency(total2568)}</div>
+                <span>บาท</span>
+            </div>
+            <div class="kpi-box summary-change">
+                <div class="icon"><i class="fas fa-chart-line"></i></div>
+                <h3>ผลต่าง (YoY)</h3>
+                <div class="change">${totalDiffSign}${formatPercent(totalDiffPercent)}%</div>
+                <span>(${totalDiffSign}${formatCurrency(totalDiff)} บาท)</span>
+            </div>
+        `;
+
+        // สร้างกราฟ
+        const ctx = document.getElementById('electricChart').getContext('2d');
+        const electricChart = new Chart(ctx, {
+            type: 'bar', // ประเภทกราฟ (แท่ง)
+            data: {
+                labels: months, // แกน X (เดือน)
+                datasets: [
+                    {
+                        label: 'ค่าไฟปี 2567 (บาท)',
+                        data: data2567,
+                        backgroundColor: (context) => { // ไล่สีสำหรับแท่งกราฟ (เหมือน 3D)
+                            const chart = context.chart;
+                            const {ctx, chartArea} = chart;
+                            if (!chartArea) return;
+                            
+                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, 'rgba(74, 105, 189, 0.9)'); // Darker blue at bottom
+                            gradient.addColorStop(0.5, 'rgba(102, 140, 219, 0.9)');
+                            gradient.addColorStop(1, 'rgba(120, 160, 240, 0.9)'); // Lighter blue at top
+                            return gradient;
+                        },
+                        borderColor: 'rgba(74, 105, 189, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5, // ทำให้แท่งมีมุมมน
+                        shadowOffsetX: 3, // เพิ่มเงาด้านข้าง
+                        shadowOffsetY: 3, // เพิ่มเงาด้านล่าง
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(0,0,0,0.2)',
+                    },
+                    {
+                        label: 'ค่าไฟปี 2568 (บาท)',
+                        data: data2568,
+                        backgroundColor: (context) => { // ไล่สีสำหรับแท่งกราฟ (เหมือน 3D)
+                            const chart = context.chart;
+                            const {ctx, chartArea} = chart;
+                            if (!chartArea) return;
+
+                            const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+                            gradient.addColorStop(0, 'rgba(255, 111, 0, 0.9)'); // Darker orange at bottom
+                            gradient.addColorStop(0.5, 'rgba(255, 140, 0, 0.9)');
+                            gradient.addColorStop(1, 'rgba(255, 160, 100, 0.9)'); // Lighter orange at top
+                            return gradient;
+                        },
+                        borderColor: 'rgba(255, 111, 0, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        shadowOffsetX: 3,
+                        shadowOffsetY: 3,
+                        shadowBlur: 5,
+                        shadowColor: 'rgba(0,0,0,0.2)',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'กราฟเปรียบเทียบค่าไฟฟ้ารายเดือน (2567 vs 2568)',
+                        font: {
+                            size: 22,
+                            weight: 'bold',
+                            family: 'K2D'
+                        },
+                        color: '#2c3e50',
+                        padding: {
+                            top: 10,
+                            bottom: 20
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(44, 62, 80, 0.9)',
+                        titleFont: { family: 'K2D', size: 14 },
+                        bodyFont: { family: 'K2D', size: 12 },
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += formatCurrency(context.parsed.y) + ' บาท';
+                                }
+                                return label;
+                            }
+                        }
+                    },
+                    legend: {
+                        labels: {
+                            font: {
+                                size: 14,
+                                family: 'K2D'
+                            },
+                            color: '#555'
+                        }
+                    },
+                    datalabels: { // เพิ่ม Datalabels Plugin (ถ้าใช้)
+                        anchor: 'end',
+                        align: 'top',
+                        formatter: (value, context) => formatCurrency(value),
+                        font: {
+                            weight: 'bold',
+                            family: 'K2D'
+                        },
+                        color: '#4a69bd'
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'เดือน',
+                            font: {
+                                size: 16,
+                                weight: 'bold',
+                                family: 'K2D'
+                            },
+                            color: '#2c3e50'
+                        },
+                        grid: {
+                            display: false // ซ่อนเส้นกริดแกน X
+                        },
+                        ticks: {
+                            font: {
+                                size: 12,
+                                family: 'K2D'
+                            },
+                            color: '#555'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'ค่าไฟฟ้า (บาท)',
+                            font: {
+                                size: 16,
+                                weight: 'bold',
+                                family: 'K2D'
+                            },
+                            color: '#2c3e50'
+                        },
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value, index, values) {
+                                return value.toLocaleString('th-TH') + ' บาท';
+                            },
+                            font: {
+                                size: 12,
+                                family: 'K2D'
+                            },
+                            color: '#555'
+                        },
+                        grid: {
+                            color: '#e0e6ed' // สีเส้นกริดแกน Y
+                        }
+                    }
+                },
+                // เพิ่มปลั๊กอินสำหรับทำให้กราฟมีมิติ
+                animation: {
+                    onComplete: () => {
+                        const chartInstance = electricChart;
+                        const ctx = chartInstance.ctx;
+                        chartInstance.data.datasets.forEach(function (dataset, datasetIndex) {
+                            const meta = chartInstance.getDatasetMeta(datasetIndex);
+                            meta.data.forEach(function (bar, index) {
+                                const {x, y, base, width, height} = bar.getProps(['x', 'y', 'base', 'width', 'height']);
+                                ctx.save();
+                                ctx.shadowColor = dataset.shadowColor || 'rgba(0,0,0,0.2)';
+                                ctx.shadowBlur = dataset.shadowBlur || 5;
+                                ctx.shadowOffsetX = dataset.shadowOffsetX || 3;
+                                ctx.shadowOffsetY = dataset.shadowOffsetY || 3;
+                                // Chart.js จะวาดพื้นหลังเอง เราแค่เพิ่มเงา
+                                ctx.restore();
+                            });
+                        });
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
